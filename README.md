@@ -1,1 +1,0 @@
-# naa-eng-guide
