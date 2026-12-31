@@ -2315,12 +2315,27 @@
         let cleanCode = sanitizeSyncCode(rawCode);
         if (!cleanCode) cleanCode = state.syncCode || generatePersonalCode();
         const codeChanged = cleanCode !== state.syncCode;
-        state.syncCode = cleanCode;
-        document.getElementById('syncCodeInput').value = cleanCode;
-        _origSaveState();
+        if (codeChanged) {
+          clearTimeout(fbSyncTimer);
+          saveCodeCache(state.syncCode, state);
+          state.syncCode = cleanCode;
+          document.getElementById('syncCodeInput').value = cleanCode;
+          const cached = loadCodeCache(cleanCode);
+          if (cached) {
+            state = { ...makeBlankState(cleanCode), ...cached, syncCode: cleanCode, firebaseConfig: state.firebaseConfig || JSON.stringify(DEFAULT_FIREBASE_CONFIG) };
+          } else {
+            state = makeBlankState(cleanCode);
+          }
+          _origSaveState();
+          renderAll();
+        } else {
+          state.syncCode = cleanCode;
+          document.getElementById('syncCodeInput').value = cleanCode;
+          _origSaveState();
+        }
         isUnlocked = true;
         hideLockScreen();
-        if (state.firebaseConfig && codeChanged) initFirebaseSync(state.firebaseConfig);
+        initFirebaseSync(state.firebaseConfig || JSON.stringify(DEFAULT_FIREBASE_CONFIG), { resetIfMissing: codeChanged });
         showToast(`已進入專屬整理簿（${cleanCode}）`);
       } else {
         document.getElementById('lockErrorMsg').classList.remove('hidden');
@@ -2334,9 +2349,7 @@
     document.getElementById('btnGenSyncCode').addEventListener('click', () => {
       const code = generatePersonalCode();
       document.getElementById('syncCodeInput').value = code;
-      state.syncCode = code;
-      _origSaveState();
-      showToast(`已產生新代碼：${code}`);
+      showToast(`已產生代碼：${code}（按「儲存並連線同步」即可切換）`);
     });
     document.getElementById('btnCopySyncCode').addEventListener('click', () => {
       const code = sanitizeSyncCode(document.getElementById('syncCodeInput').value || state.syncCode);
@@ -2375,11 +2388,7 @@
 
     document.getElementById('syncCodeInput').addEventListener('change', e => {
       const clean = sanitizeSyncCode(e.target.value);
-      if (clean) {
-        state.syncCode = clean;
-        e.target.value = clean;
-        _origSaveState();
-      }
+      if (clean) e.target.value = clean;
     });
 
 
@@ -2544,7 +2553,58 @@
       });
     }
 
-    async function initFirebaseSync(configStr) {
+    function makeBlankState(code) {
+      return {
+        units: JSON.parse(JSON.stringify(DEFAULT_UNITS)),
+        words: [],
+        exhibits: [],
+        hiddenTags: [],
+        scripts: {},
+        homeTitle: '全部英文單字總覽',
+        homeDesc: state.homeDesc || '以台灣經典茄芷袋的藍綠紅編織條紋為視覺基調，保留山稜線標誌，整合英文單字、維基筆記查詢、分展間展件排序與密碼門禁功能。',
+        activeUnit: 'all',
+        wbUnitId: 'u0',
+        activeTab: 'glossary',
+        activeTag: '',
+        activeTags: [],
+        unitExhibitOrders: {},
+        viewMode: 'card',
+        sortBy: 'newest',
+        search: '',
+        scriptTab: 'intro',
+        showOtherUnitWords: false,
+        syncCode: code,
+        firebaseConfig: state.firebaseConfig || JSON.stringify(DEFAULT_FIREBASE_CONFIG),
+        lockEnabled: state.lockEnabled,
+        isDefaultPass: state.isDefaultPass,
+        passHash: state.passHash
+      };
+    }
+
+    function saveCodeCache(code, data) {
+      const clean = sanitizeSyncCode(code);
+      if (!clean || !data) return;
+      try {
+        const { firebaseConfig, ...safeCopy } = data;
+        localStorage.setItem(`${STORAGE_KEY}::${clean}`, JSON.stringify(safeCopy));
+      } catch (e) {}
+    }
+
+    function loadCodeCache(code) {
+      const clean = sanitizeSyncCode(code);
+      if (!clean) return null;
+      try {
+        const raw = localStorage.getItem(`${STORAGE_KEY}::${clean}`);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    let fbActiveCode = '';
+
+    async function initFirebaseSync(configStr, opts = {}) {
+      const resetIfMissing = Boolean(opts.resetIfMissing);
       if (!configStr || !configStr.trim()) {
         setCloudStatus('尚未連線（本機）', 'idle');
         return;
@@ -2559,25 +2619,56 @@
           window.firebase.initializeApp(cfg);
         }
         fbDb = window.firebase.firestore();
-        if (fbUnsub) fbUnsub();
-        const docRef = fbDb.collection('glossaries').doc(sanitizeSyncCode(state.syncCode) || 'default-local');
+        if (fbUnsub) {
+          fbUnsub();
+          fbUnsub = null;
+        }
+        const targetCode = sanitizeSyncCode(state.syncCode) || 'default-local';
+        fbActiveCode = targetCode;
+        const docRef = fbDb.collection('glossaries').doc(targetCode);
+        let handledFirstSnap = false;
         fbUnsub = docRef.onSnapshot(snap => {
+          // Ignore stale listener callbacks after switching sync code
+          if (fbActiveCode !== targetCode) return;
           if (snap.exists) {
             const remote = snap.data();
             if (remote && remote.payload) {
               fbApplyingRemote = true;
               const keepPass = state.passHash;
               const keepCfg = state.firebaseConfig;
-              const keepCode = state.syncCode;
-              state = { ...state, ...remote.payload, passHash: remote.payload.passHash || keepPass, firebaseConfig: keepCfg, syncCode: keepCode };
+              const keepCode = targetCode;
+              state = {
+                ...makeBlankState(keepCode),
+                ...remote.payload,
+                passHash: remote.payload.passHash || keepPass,
+                firebaseConfig: keepCfg,
+                syncCode: keepCode
+              };
               try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              saveCodeCache(keepCode, state);
               renderAll();
               fbApplyingRemote = false;
+              setCloudStatus('已連線即時同步', 'ok');
+              if (!handledFirstSnap && resetIfMissing) {
+                showToast(`已載入代碼「${keepCode}」的雲端資料（${state.words.length} 筆單字）`);
+              }
             }
+          } else {
+            if (!handledFirstSnap && resetIfMissing) {
+              fbApplyingRemote = true;
+              state = makeBlankState(targetCode);
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              saveCodeCache(targetCode, state);
+              renderAll();
+              fbApplyingRemote = false;
+              showToast(`已切換至新代碼「${targetCode}」（雲端尚無資料）`);
+            }
+            setCloudStatus('已連線即時同步', 'ok');
           }
-          setCloudStatus('已連線即時同步', 'ok');
-        }, () => {
+          handledFirstSnap = true;
+        }, err => {
           setCloudStatus('連線失敗（請檢查規則）', 'err');
+          console.error('Firestore snapshot error:', err);
         });
       } catch (err) {
         setCloudStatus('設定格式錯誤', 'err');
@@ -2587,34 +2678,54 @@
 
     function scheduleCloudPush() {
       if (!fbDb || fbApplyingRemote) return;
+      const pushCode = sanitizeSyncCode(state.syncCode) || 'default-local';
       clearTimeout(fbSyncTimer);
       fbSyncTimer = setTimeout(async () => {
         try {
-          const docRef = fbDb.collection('glossaries').doc(sanitizeSyncCode(state.syncCode) || 'default-local');
+          if (sanitizeSyncCode(state.syncCode) !== pushCode) return;
+          const docRef = fbDb.collection('glossaries').doc(pushCode);
           const { firebaseConfig, ...payload } = state;
-          await docRef.set({ payload, updatedAt: Date.now() }, { merge: true });
+          await docRef.set({ payload, updatedAt: Date.now() });
+          saveCodeCache(pushCode, state);
           setCloudStatus('已同步', 'ok');
         } catch (e) {
           setCloudStatus('上傳失敗', 'err');
+          showToast('雲端上傳失敗，請確認網路與 Firestore 規則');
         }
-      }, 250);
+      }, 200);
     }
 
-    // Patch saveState to also trigger debounced cloud sync
+    // Patch saveState to also trigger debounced cloud sync & per-code cache
     const _origSaveState = saveState;
     saveState = function() {
       _origSaveState();
+      saveCodeCache(state.syncCode, state);
       scheduleCloudPush();
     };
 
     document.getElementById('btnConnectCloud').addEventListener('click', () => {
       const rawCfg = document.getElementById('firebaseConfigInput').value.trim();
       const cfg = rawCfg || JSON.stringify(DEFAULT_FIREBASE_CONFIG);
-      state.firebaseConfig = cfg;
-      state.syncCode = sanitizeSyncCode(document.getElementById('syncCodeInput').value) || state.syncCode || generatePersonalCode();
-      document.getElementById('syncCodeInput').value = state.syncCode;
-      _origSaveState();
-      initFirebaseSync(cfg);
+      const inputCode = sanitizeSyncCode(document.getElementById('syncCodeInput').value);
+      const nextCode = inputCode || state.syncCode || generatePersonalCode();
+      const codeChanged = nextCode !== state.syncCode;
+      document.getElementById('syncCodeInput').value = nextCode;
+      clearTimeout(fbSyncTimer);
+      if (codeChanged) {
+        saveCodeCache(state.syncCode, state);
+        const cached = loadCodeCache(nextCode);
+        state.firebaseConfig = cfg;
+        state = cached
+          ? { ...makeBlankState(nextCode), ...cached, syncCode: nextCode, firebaseConfig: cfg }
+          : makeBlankState(nextCode);
+        _origSaveState();
+        renderAll();
+      } else {
+        state.firebaseConfig = cfg;
+        state.syncCode = nextCode;
+        _origSaveState();
+      }
+      initFirebaseSync(cfg, { resetIfMissing: codeChanged });
     });
 
     document.getElementById('btnPushCloud').addEventListener('click', async () => {
@@ -2623,6 +2734,7 @@
         const docRef = fbDb.collection('glossaries').doc(sanitizeSyncCode(state.syncCode) || 'default-local');
         const { firebaseConfig, ...payload } = state;
         await docRef.set({ payload, updatedAt: Date.now() });
+        saveCodeCache(state.syncCode, state);
         setCloudStatus('已覆蓋雲端', 'ok');
         showToast('已用本機資料覆蓋雲端');
       } catch (e) {
@@ -2639,8 +2751,9 @@
           fbApplyingRemote = true;
           const keepCfg = state.firebaseConfig;
           const keepCode = state.syncCode;
-          state = { ...state, ...snap.data().payload, firebaseConfig: keepCfg, syncCode: keepCode };
+          state = { ...makeBlankState(keepCode), ...snap.data().payload, firebaseConfig: keepCfg, syncCode: keepCode };
           _origSaveState();
+          saveCodeCache(keepCode, state);
           renderAll();
           fbApplyingRemote = false;
           setCloudStatus('已同步', 'ok');
