@@ -2651,50 +2651,96 @@
       showToast(`已輸出 Word（共 ${data.units.length} 個展間）`);
     });
 
-    document.getElementById('btnFinExportPdf').addEventListener('click', () => {
+    document.getElementById('btnFinExportPdf').addEventListener('click', async () => {
       const data = getFinishExportData();
       if (data.units.length === 0) return showToast('請先勾選至少一個有講稿的展間');
+      const btn = document.getElementById('btnFinExportPdf');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+      showToast('正在產生 PDF 檔案…');
+
+      const today = new Date().toISOString().slice(0, 10);
+      const filename = `島讀_全部展間導覽稿_${today}.pdf`;
       const metaHtml = data.metaLines.length
-        ? `<div class="meta">${data.metaLines.map(l => escapeHtml(l)).join(' &nbsp;｜&nbsp; ')}</div>`
-        : '';
+        ? `<div style="font-size:12px;color:#C7455A;padding-bottom:10px;border-bottom:2px solid #1D82C4;margin-bottom:18px;font-weight:600;">${data.metaLines.map(l => escapeHtml(l)).join(' &nbsp;｜&nbsp; ')}</div>`
+        : `<div style="font-size:12px;color:#C7455A;padding-bottom:10px;border-bottom:2px solid #1D82C4;margin-bottom:18px;font-weight:600;">匯出日期：${today}</div>`;
       const unitsHtml = data.units.map(({ unit, sections }) => `
-        <section class="unit">
-          <h2>${escapeHtml(unit.name)}</h2>
+        <div style="margin-bottom:18px;">
+          <h2 style="font-size:17px;color:#1D82C4;border-bottom:2px solid #124E78;padding-bottom:4px;margin:18px 0 10px;font-weight:700;">${escapeHtml(unit.name)}</h2>
           ${sections.map(sec => `
-            <div class="sec">
-              <h3>${escapeHtml(sec.heading)}</h3>
-              <p>${escapeHtml(sec.body).replace(/\n/g, '<br/>')}</p>
+            <div style="margin-bottom:12px;page-break-inside:avoid;">
+              <h3 style="font-size:13.5px;color:#124E78;border-bottom:1.5px solid #42B874;padding-bottom:2px;margin:10px 0 6px;font-weight:700;">${escapeHtml(sec.heading)}</h3>
+              <p style="font-size:12.5px;line-height:1.75;color:#182C3A;margin:0;white-space:normal;">${escapeHtml(sec.body).replace(/\n/g, '<br/>')}</p>
             </div>
           `).join('')}
-        </section>
-      `).join('');
-      const printWin = window.open('', '_blank');
-      if (!printWin) return showToast('請允許瀏覽器開啟列印視窗以輸出 PDF');
-      printWin.document.write(`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>島讀．我們的故事｜導覽稿</title>
-        <style>
-          body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#182C3A;padding:28px 36px;line-height:1.7;max-width:780px;margin:0 auto;}
-          .stripe{height:7px;border-radius:4px;background:linear-gradient(90deg,#1D82C4 0 32%,#fff 32% 34%,#42B874 34% 66%,#fff 66% 68%,#E45E72 68% 100%);margin-bottom:18px;}
-          h1{font-size:24px;color:#124E78;margin:0 0 4px;}
-          .sub{font-size:12px;color:#4F6878;margin:0 0 10px;}
-          .meta{font-size:12px;color:#C7455A;padding-bottom:12px;border-bottom:2px solid #1D82C4;margin-bottom:20px;font-weight:600;}
-          h2{font-size:18px;color:#1D82C4;border-bottom:2px solid #124E78;padding-bottom:4px;margin:24px 0 10px;page-break-after:avoid;}
-          h3{font-size:14px;color:#124E78;border-bottom:1.5px solid #42B874;padding-bottom:2px;margin:14px 0 6px;page-break-after:avoid;}
-          p{font-size:13px;margin:0 0 12px;white-space:normal;}
-          .sec{page-break-inside:avoid;}
-          @media print{body{padding:12px 18px;} .no-print{display:none;}}
-        </style></head><body>
-        <div class="no-print" style="margin-bottom:14px;padding:10px 14px;background:#E6F2FA;border-radius:8px;font-size:12px;display:flex;justify-content:space-between;align-items:center;">
-          <span>請在列印視窗將目的地選為「<strong>另存為 PDF</strong>」即可下載。</span>
-          <button onclick="window.print()" style="padding:6px 14px;background:#1D82C4;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;">列印 / 儲存 PDF</button>
         </div>
-        <div class="stripe"></div>
-        <h1>島讀．我們的故事｜全展區導覽稿彙整</h1>
-        <div class="sub">Archives．Islands Our Stories</div>
+      `).join('');
+
+      const wrapper = document.createElement('div');
+      wrapper.style.cssText = 'position:fixed;left:-10000px;top:0;width:720px;background:#FFFFFF;color:#182C3A;padding:26px 32px;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;box-sizing:border-box;';
+      wrapper.innerHTML = `
+        <div style="height:7px;border-radius:4px;background:linear-gradient(90deg,#1D82C4 0 32%,#FFFFFF 32% 34%,#42B874 34% 66%,#FFFFFF 66% 68%,#E45E72 68% 100%);margin-bottom:16px;"></div>
+        <h1 style="font-size:22px;color:#124E78;margin:0 0 4px;font-weight:700;">島讀．我們的故事｜全展區導覽稿彙整</h1>
+        <div style="font-size:11.5px;color:#4F6878;margin:0 0 10px;">Archives．Islands Our Stories</div>
         ${metaHtml}
         ${unitsHtml}
-      </body></html>`);
-      printWin.document.close();
-      setTimeout(() => { try { printWin.print(); } catch (_) {} }, 350);
+      `;
+      document.body.appendChild(wrapper);
+
+      try {
+        await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
+        if (!window.html2pdf) throw new Error('html2pdf_missing');
+        const worker = window.html2pdf().set({
+          margin: [12, 10, 14, 10],
+          filename,
+          image: { type: 'jpeg', quality: 0.96 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#FFFFFF' },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        }).from(wrapper);
+
+        const pdfBlob = await worker.outputPdf('blob');
+        const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
+
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+          try {
+            await navigator.share({ title: '島讀．我們的故事｜導覽稿 PDF', files: [pdfFile] });
+            showToast('已完成 PDF 分享');
+          } catch (err) {
+            if (!err || err.name !== 'AbortError') {
+              // Fallback to direct download if share fails
+              const url = URL.createObjectURL(pdfBlob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = filename;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              setTimeout(() => URL.revokeObjectURL(url), 1500);
+              showToast('已下載 PDF 檔案');
+            }
+          }
+        } else {
+          const url = URL.createObjectURL(pdfBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          showToast('已下載 PDF 檔案');
+        }
+      } catch (err) {
+        showToast('產生 PDF 失敗，請確認網路連線正常（或改用輸出 Word）');
+      } finally {
+        if (wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+        btn.innerHTML = origHtml;
+        lucide.createIcons();
+      }
     });
 
     document.getElementById('btnFinShareNative').addEventListener('click', async () => {
