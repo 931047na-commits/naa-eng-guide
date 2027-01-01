@@ -126,6 +126,15 @@
       padding-top: max(0.75rem, env(safe-area-inset-top));
     }
 
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+      min-width: 0;
+      max-width: 100%;
+      display: block;
+      box-sizing: border-box;
+      min-height: 2.35rem;
+    }
     @media (max-width: 767px) {
       input, select, textarea {
         font-size: 16px !important;
@@ -385,6 +394,7 @@
         <!-- 1. Top Horizontal Unit Stepper -->
         <div id="wbUnitStepper" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
 
+        <div id="wbEditorContent" class="space-y-4">
         <!-- 2. Upper Card: Key Exhibits & Tour Order -->
         <div class="gz-frame">
           <div class="gazhi-stripe"></div>
@@ -447,19 +457,19 @@
               <!-- Dynamic Tabs: 單元開場／過渡 | 1. 展件1 | 2. 展件2 | ... | 完整預覽 -->
               <div id="wbScriptTabs" class="flex flex-wrap items-center gap-1.5 pb-3 border-b border-[#E3ECF1]"></div>
 
-              <div class="flex items-start justify-between gap-3 pt-3 pb-2">
-                <div class="min-w-0">
-                  <h4 id="wbScriptEditorTitle" class="font-serif-display font-bold text-base text-[#124E78] truncate">單元開場／過渡</h4>
-                  <p class="text-[11px] text-[#4F6878] mt-0.5">輸入內容會自動儲存，點選左側單字即可插入到游標位置</p>
+              <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 pt-3 pb-2">
+                <div class="min-w-0 flex-1">
+                  <h4 id="wbScriptEditorTitle" class="font-serif-display font-bold text-base text-[#124E78] break-words">單元開場／過渡</h4>
+                  <p class="text-[11px] text-[#4F6878] mt-0.5 leading-relaxed">輸入內容會自動儲存，點選左側單字即可插入到游標位置</p>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                   <button id="btnSpeakScript" class="p-2 rounded-xl bg-[#E6F6EC] hover:bg-[#d3efde] text-[#1F7043] border border-[#BBE2CA] transition" title="試聽本段講稿">
                     <i data-lucide="volume-2" class="w-4 h-4"></i>
                   </button>
                   <button id="btnCopyScript" class="px-3 py-1.5 rounded-xl bg-[#E6F2FA] hover:bg-[#d2e7f5] text-[#124E78] border border-[#BBD8EC] text-xs font-semibold flex items-center gap-1">
                     <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製
                   </button>
-                  <button id="btnExportWord" class="px-3 py-1.5 rounded-xl bg-[#1D82C4] hover:bg-[#166AA1] text-white text-xs font-semibold flex items-center gap-1 shadow-sm" title="匯出本單元完整導覽稿為 Word 檔">
+                  <button id="btnExportWord" class="px-3 py-1.5 rounded-xl bg-[#1D82C4] hover:bg-[#166AA1] text-white text-xs font-semibold flex items-center gap-1 shadow-sm" title="匯出本單元導覽稿為 Word 檔">
                     <i data-lucide="file-text" class="w-3.5 h-3.5"></i> 匯出 Word
                   </button>
                 </div>
@@ -475,6 +485,102 @@
                 <span class="text-[#2B8F56] flex items-center gap-1 font-medium">
                   <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> 已自動儲存於本機
                 </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+
+        <!-- FINISH / FULL EXPORT & SHARE PANEL -->
+        <div id="wbFinishPanel" class="hidden space-y-4 min-w-0">
+          <div class="gz-frame overflow-hidden min-w-0">
+            <div class="gazhi-stripe"></div>
+            <div class="p-5 sm:p-6 space-y-5">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#E3ECF1]">
+                <div>
+                  <h3 class="font-serif-display font-bold text-xl text-[#124E78] flex items-center gap-2">
+                    <span>🌟</span> 完成與匯出全部導覽稿
+                  </h3>
+                  <p class="text-xs text-[#4F6878] mt-1">自由勾選要附上的撰寫者資訊、選擇 Word 或 PDF 匯出，也能直接分享到其他平台</p>
+                </div>
+                <span id="finSummaryBadge" class="self-start sm:self-center px-3 py-1 rounded-full bg-[#E6F6EC] text-[#1F7043] border border-[#BBE2CA] text-xs font-bold">0 個展間有講稿</span>
+              </div>
+
+              <!-- Author Metadata Checkboxes -->
+              <div class="p-4 rounded-2xl border border-[#D2E0E8] bg-[#F8FBFD] space-y-3">
+                <div class="text-xs font-bold text-[#124E78]">撰寫者資訊（自由勾選要顯示在檔案開頭的欄位）</div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div class="space-y-1.5 min-w-0">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#182C3A] cursor-pointer">
+                      <input type="checkbox" id="chkFinName" class="w-4 h-4 accent-[#1D82C4] rounded" />
+                      <span>撰寫者名字</span>
+                    </label>
+                    <input id="finNameInput" type="text" placeholder="例：王小明" class="w-full min-w-0 max-w-full block px-3 py-2 rounded-xl border border-[#C6DAE6] bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#1D82C4]/30" />
+                  </div>
+                  <div class="space-y-1.5 min-w-0">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#182C3A] cursor-pointer">
+                      <input type="checkbox" id="chkFinEmail" class="w-4 h-4 accent-[#1D82C4] rounded" />
+                      <span>郵件信箱</span>
+                    </label>
+                    <input id="finEmailInput" type="email" placeholder="例：guide@example.com" class="w-full min-w-0 max-w-full block px-3 py-2 rounded-xl border border-[#C6DAE6] bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#1D82C4]/30" />
+                  </div>
+                  <div class="space-y-1.5 min-w-0">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#182C3A] cursor-pointer">
+                      <input type="checkbox" id="chkFinDate" class="w-4 h-4 accent-[#1D82C4] rounded" checked />
+                      <span>完成日期</span>
+                    </label>
+                    <input id="finDateInput" type="date" class="w-full min-w-0 max-w-full block px-3 py-2 rounded-xl border border-[#C6DAE6] bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#1D82C4]/30" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Unit selection checklist -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-[#124E78]">選擇要匯出的展間</span>
+                  <div class="flex items-center gap-2 text-[11px]">
+                    <button type="button" id="btnFinSelectAll" class="text-[#1D82C4] hover:underline font-semibold">全選有講稿</button>
+                    <span class="text-[#C6DAE6]">|</span>
+                    <button type="button" id="btnFinSelectNone" class="text-[#4F6878] hover:underline">全部取消</button>
+                  </div>
+                </div>
+                <div id="finUnitChecks" class="flex flex-wrap gap-2"></div>
+              </div>
+
+              <!-- Export Format & Share Actions -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                <div class="p-4 rounded-2xl border border-[#BBD8EC] bg-[#E6F2FA]/55 space-y-2.5">
+                  <div class="text-xs font-bold text-[#124E78]">下載導覽稿檔案</div>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" id="btnFinExportWord" class="flex-1 min-w-[130px] px-4 py-2.5 rounded-xl bg-[#1D82C4] hover:bg-[#166AA1] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+                      <i data-lucide="file-text" class="w-4 h-4"></i> 輸出 Word (.docx)
+                    </button>
+                    <button type="button" id="btnFinExportPdf" class="flex-1 min-w-[130px] px-4 py-2.5 rounded-xl bg-[#E45E72] hover:bg-[#C7455A] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+                      <i data-lucide="printer" class="w-4 h-4"></i> 輸出 PDF
+                    </button>
+                  </div>
+                </div>
+
+                <div class="p-4 rounded-2xl border border-[#BBE2CA] bg-[#E6F6EC]/55 space-y-2.5">
+                  <div class="text-xs font-bold text-[#124E78]">分享到其他管道</div>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" id="btnFinShareNative" class="flex-1 min-w-[120px] px-3.5 py-2.5 rounded-xl bg-[#42B874] hover:bg-[#2B8F56] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+                      <i data-lucide="share-2" class="w-4 h-4"></i> 分享檔案 / 文字
+                    </button>
+                    <button type="button" id="btnFinCopyAll" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-[#E6F2FA] text-[#124E78] border border-[#BBD8EC] text-xs font-semibold flex items-center gap-1">
+                      <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製全文
+                    </button>
+                    <button type="button" id="btnFinEmailShare" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-[#FDECEE] text-[#C7455A] border border-[#F2C3CB] text-xs font-semibold flex items-center gap-1">
+                      <i data-lucide="mail" class="w-3.5 h-3.5"></i> Email
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Preview -->
+              <div class="space-y-1.5 pt-1">
+                <div class="text-xs font-bold text-[#124E78]">匯出內容預覽</div>
+                <div id="finPreviewBox" class="p-4 rounded-xl border border-[#C6DAE6] bg-[#FAFBFD] text-xs sm:text-sm leading-relaxed whitespace-pre-wrap max-h-80 overflow-y-auto text-[#182C3A]"></div>
               </div>
             </div>
           </div>
@@ -797,10 +903,13 @@
       homeDesc: '以台灣經典茄芷袋的藍綠紅編織條紋為視覺基調，保留山稜線標誌，整合英文單字、維基筆記查詢、分展間展件排序與密碼門禁功能。',
       activeUnit: 'all',
       wbUnitId: 'u0',
+      wbFinishMode: false,
+      exportMeta: { includeName: false, name: '', includeEmail: false, email: '', includeDate: true, date: '' },
       activeTab: 'glossary',
       activeTag: '',
       activeTags: [],
       unitExhibitOrders: {},
+      unitStarredExhibits: {},
       viewMode: 'card',
       sortBy: 'newest',
       search: '',
@@ -1178,9 +1287,9 @@
       }">全部</button>`;
 
       visibleTags.forEach(t => {
-        const ex = state.exhibits.find(e => e.name === t);
         const active = state.activeTags.includes(t);
-        const star = ex && ex.starred ? `<span class="${active ? 'text-[#FFE270]' : 'text-[#E45E72]'} mr-0.5">★</span>` : '';
+        const isStar = isExhibitStarredInUnit(state.activeUnit, t);
+        const star = isStar ? `<span class="${active ? 'text-[#FFE270]' : 'text-[#E45E72]'} mr-0.5">★</span>` : '';
         html += `
           <span class="inline-flex items-center rounded-full text-xs transition border-2 ${
             active
@@ -1247,8 +1356,8 @@
             return u ? `<span class="px-2 py-0.5 rounded-md bg-[#E6F2FA] text-[#124E78] text-[11px] font-semibold border border-[#BBD8EC]">${escapeHtml(u.badge)}</span>` : '';
           }).join('');
           const tagBadges = (w.tags || []).map(t => {
-            const ex = state.exhibits.find(e => e.name === t);
-            const star = ex && ex.starred ? '<span class="text-[#E45E72]">★</span> ' : '';
+            const isStar = isExhibitStarredInUnit(state.activeUnit, t);
+            const star = isStar ? '<span class="text-[#E45E72]">★</span> ' : '';
             return `<span class="px-2 py-0.5 rounded-full bg-[#E6F6EC] text-[#1F7043] border border-[#BBE2CA] text-[11px]">${star}${escapeHtml(t)}</span>`;
           }).join('');
           return `
@@ -1351,8 +1460,41 @@
       return state.scripts[uid];
     }
 
+    function ensureUnitStarredList(uid) {
+      if (!state.unitStarredExhibits || typeof state.unitStarredExhibits !== 'object') {
+        state.unitStarredExhibits = {};
+      }
+      if (!Array.isArray(state.unitStarredExhibits[uid])) {
+        state.unitStarredExhibits[uid] = getExhibitsForUnit(uid)
+          .filter(item => item.ex && item.ex.starred)
+          .map(item => item.ex.name);
+      }
+      return state.unitStarredExhibits[uid];
+    }
+
+    function isExhibitStarredInUnit(uid, exName) {
+      if (!exName) return false;
+      if (uid === 'all') {
+        return state.units.some(u => ensureUnitStarredList(u.id).includes(exName));
+      }
+      return ensureUnitStarredList(uid).includes(exName);
+    }
+
+    function toggleExhibitStarInUnit(uid, exName) {
+      const list = ensureUnitStarredList(uid);
+      const idx = list.indexOf(exName);
+      if (idx === -1) {
+        list.push(exName);
+        return true;
+      } else {
+        list.splice(idx, 1);
+        return false;
+      }
+    }
+
     function getStarredExhibitsForUnit(uid) {
-      return getExhibitsForUnit(uid).filter(item => item.ex.starred);
+      const starredSet = new Set(ensureUnitStarredList(uid));
+      return getExhibitsForUnit(uid).filter(item => starredSet.has(item.ex.name));
     }
 
     function getUnitWordCountForExhibit(uid, exName) {
@@ -1384,8 +1526,9 @@
 
       // 1. Render Top Horizontal Unit Stepper
       const stepper = document.getElementById('wbUnitStepper');
+      const isFinish = Boolean(state.wbFinishMode);
       stepper.innerHTML = state.units.map((u, idx) => {
-        const active = u.id === uid;
+        const active = !isFinish && u.id === uid;
         const starCnt = getStarredExhibitsForUnit(u.id).length;
         return `
           ${idx > 0 ? '<span class="text-[#9AB2C2] font-bold shrink-0">›</span>' : ''}
@@ -1403,9 +1546,20 @@
             </div>
           </button>
         `;
-      }).join('');
+      }).join('') + `
+        <span class="text-[#9AB2C2] font-bold shrink-0">›</span>
+        <button type="button" id="wbStepFinishBtn" class="shrink-0 px-4 py-2.5 rounded-2xl border-2 text-left transition min-w-[116px] ${
+          isFinish
+            ? 'bg-[#E45E72] border-[#C7455A] text-white shadow-md ring-2 ring-[#E45E72]/25'
+            : 'bg-[#FFF9E6] border-[#F0CE6E] text-[#7D5700] hover:border-[#E45E72] hover:bg-[#FDECEE]/60'
+        }">
+          <div class="text-[10px] ${isFinish ? 'text-white/90' : 'text-[#A2760E]'}">彙整與分享</div>
+          <div class="text-xs font-bold mt-0.5 whitespace-nowrap">🌟 完成 🌟</div>
+        </button>
+      `;
       stepper.querySelectorAll('.wb-step-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+          state.wbFinishMode = false;
           state.wbUnitId = btn.dataset.stepUid;
           if (state.activeUnit !== 'all') state.activeUnit = btn.dataset.stepUid;
           state.scriptTab = '__intro__';
@@ -1413,23 +1567,32 @@
           renderAll();
         });
       });
+      const finBtn = document.getElementById('wbStepFinishBtn');
+      if (finBtn) {
+        finBtn.addEventListener('click', () => {
+          state.wbFinishMode = true;
+          renderWorkbench();
+        });
+      }
 
       document.getElementById('wbUnitBadge').textContent = unitObj ? unitObj.badge : uid;
 
-      // 2. Render Existing Exhibits Pool (click to toggle ★ in/out of tour order)
+      // 2. Render Existing Exhibits Pool (per-unit independent ★ toggle)
       const allUnitEx = getExhibitsForUnit(uid);
+      const starredNamesSet = new Set(ensureUnitStarredList(uid));
       const poolEl = document.getElementById('wbUnitExhibitPool');
       poolEl.innerHTML = allUnitEx.length === 0
         ? '<span class="text-xs text-[#638091]">此單元尚無展件，可由右上方「＋加入」新增。</span>'
-        : allUnitEx.map(({ ex, globalIdx }) => {
+        : allUnitEx.map(({ ex }) => {
+          const isStar = starredNamesSet.has(ex.name);
           const wc = getUnitWordCountForExhibit(uid, ex.name);
           return `
-            <button type="button" data-toggle-star="${globalIdx}" class="wb-pool-btn px-2.5 py-1 rounded-full text-xs border transition flex items-center gap-1 ${
-              ex.starred
+            <button type="button" data-toggle-star-name="${escapeHtml(ex.name)}" class="wb-pool-btn px-2.5 py-1 rounded-full text-xs border transition flex items-center gap-1 ${
+              isStar
                 ? 'bg-[#FDECEE] border-[#E45E72] text-[#A62E41] font-semibold'
                 : 'bg-white border-[#C6DAE6] text-[#4F6878] hover:border-[#E45E72]/50'
             }">
-              <span>${ex.starred ? '★' : '☆'}</span>
+              <span>${isStar ? '★' : '☆'}</span>
               <span>${escapeHtml(ex.name)}</span>
               <span class="opacity-75">(${wc})</span>
             </button>
@@ -1437,9 +1600,9 @@
         }).join('');
       poolEl.querySelectorAll('.wb-pool-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          const gi = Number(btn.dataset.toggleStar);
-          state.exhibits[gi].starred = !state.exhibits[gi].starred;
-          if (!state.exhibits[gi].starred && state.scriptTab === state.exhibits[gi].name) {
+          const exName = btn.dataset.toggleStarName;
+          const nowStarred = toggleExhibitStarInUnit(uid, exName);
+          if (!nowStarred && state.scriptTab === exName) {
             state.scriptTab = '__intro__';
           }
           saveState();
@@ -1447,7 +1610,7 @@
         });
       });
 
-      // 3. Render Numbered Cards Grid for STARRED Key Exhibits only
+      // 3. Render Numbered Cards Grid for STARRED Key Exhibits only (supports mouse + touch pointer drag)
       const starred = getStarredExhibitsForUnit(uid);
       const listEl = document.getElementById('exhibitSortList');
       listEl.innerHTML = starred.length === 0
@@ -1456,13 +1619,13 @@
           const isSelectedTab = state.scriptTab === ex.name;
           const wc = getUnitWordCountForExhibit(uid, ex.name);
           return `
-            <div draggable="true" data-gidx="${globalIdx}" data-exname="${escapeHtml(ex.name)}" class="ex-row flex items-center justify-between gap-2 p-3 rounded-2xl border-2 transition cursor-pointer ${
+            <div draggable="true" data-gidx="${globalIdx}" data-local-idx="${localIdx}" data-exname="${escapeHtml(ex.name)}" class="ex-row flex items-center justify-between gap-2 p-3 rounded-2xl border-2 transition cursor-pointer select-none ${
               isSelectedTab
                 ? 'bg-[#FDECEE]/45 border-[#E45E72] shadow-sm'
                 : 'bg-white border-[#D2E0E8] hover:border-[#1D82C4]/50'
             }">
               <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                <span class="text-[#9AB2C2] cursor-move select-none shrink-0" title="拖曳排序">⠿</span>
+                <span class="ex-drag-handle text-[#7E9BAE] hover:text-[#124E78] cursor-grab active:cursor-grabbing select-none shrink-0 px-1 py-1.5 -ml-1 rounded-md hover:bg-[#E6F2FA]" style="touch-action:none;" title="按住拖曳排序">⠿</span>
                 <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
                   isSelectedTab ? 'bg-[#E45E72] text-white' : 'bg-[#EEF4F7] text-[#124E78]'
                 }">${localIdx + 1}</span>
@@ -1474,40 +1637,100 @@
               <div class="flex items-center gap-0.5 shrink-0">
                 <button type="button" data-local="${localIdx}" data-dir="-1" class="ex-move-btn p-1.5 rounded-lg hover:bg-[#E6F2FA] text-[#355468]" title="上移" ${localIdx === 0 ? 'disabled style="opacity:.35"' : ''}><i data-lucide="arrow-up" class="w-3.5 h-3.5"></i></button>
                 <button type="button" data-local="${localIdx}" data-dir="1" class="ex-move-btn p-1.5 rounded-lg hover:bg-[#E6F2FA] text-[#355468]" title="下移" ${localIdx === starred.length - 1 ? 'disabled style="opacity:.35"' : ''}><i data-lucide="arrow-down" class="w-3.5 h-3.5"></i></button>
-                <button type="button" data-unstar="${globalIdx}" class="ex-unstar-btn p-1.5 rounded-lg hover:bg-[#FDECEE] text-[#E45E72]" title="移出重點展件"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-unstar-name="${escapeHtml(ex.name)}" class="ex-unstar-btn p-1.5 rounded-lg hover:bg-[#FDECEE] text-[#E45E72]" title="移出本展間重點展件"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>
           `;
         }).join('');
 
+      const reorderStarred = (srcLocal, tgtLocal) => {
+        if (srcLocal < 0 || tgtLocal < 0 || srcLocal === tgtLocal) return;
+        const names = starred.map(item => item.ex.name);
+        const [movedName] = names.splice(srcLocal, 1);
+        names.splice(tgtLocal, 0, movedName);
+        const rest = allUnitEx.filter(it => !starredNamesSet.has(it.ex.name)).map(it => it.ex.name);
+        state.unitExhibitOrders[uid] = [...names, ...rest];
+        saveState();
+        renderWorkbench();
+      };
+
+      let pointerDragSrcLocal = null;
+      let pointerDragTargetLocal = null;
+
       listEl.querySelectorAll('.ex-row').forEach(row => {
         row.addEventListener('click', (e) => {
-          if (e.target.closest('button')) return;
+          if (e.target.closest('button') || e.target.closest('.ex-drag-handle')) return;
           state.scriptTab = row.dataset.exname;
           renderWorkbench();
         });
-        row.addEventListener('dragstart', () => {
-          dragSrcGlobalIdx = Number(row.dataset.gidx);
+        row.addEventListener('dragstart', e => {
+          dragSrcGlobalIdx = Number(row.dataset.localIdx);
           row.classList.add('opacity-50');
+          try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragSrcGlobalIdx)); } catch (_) {}
         });
-        row.addEventListener('dragend', () => row.classList.remove('opacity-50'));
-        row.addEventListener('dragover', e => e.preventDefault());
+        row.addEventListener('dragend', () => {
+          row.classList.remove('opacity-50');
+          listEl.querySelectorAll('.ex-row').forEach(r => r.classList.remove('ring-2', 'ring-[#1D82C4]'));
+        });
+        row.addEventListener('dragover', e => {
+          e.preventDefault();
+          row.classList.add('ring-2', 'ring-[#1D82C4]');
+        });
+        row.addEventListener('dragleave', () => row.classList.remove('ring-2', 'ring-[#1D82C4]'));
         row.addEventListener('drop', e => {
           e.preventDefault();
-          const targetGIdx = Number(row.dataset.gidx);
-          if (dragSrcGlobalIdx === null || dragSrcGlobalIdx === targetGIdx) return;
-          const names = starred.map(item => item.ex.name);
-          const srcLocal = starred.findIndex(item => item.globalIdx === dragSrcGlobalIdx);
-          const tgtLocal = starred.findIndex(item => item.globalIdx === targetGIdx);
-          if (srcLocal !== -1 && tgtLocal !== -1) {
-            const [movedName] = names.splice(srcLocal, 1);
-            names.splice(tgtLocal, 0, movedName);
-            const rest = allUnitEx.filter(it => !it.ex.starred).map(it => it.ex.name);
-            state.unitExhibitOrders[uid] = [...names, ...rest];
-          }
+          row.classList.remove('ring-2', 'ring-[#1D82C4]');
+          const tgtLocal = Number(row.dataset.localIdx);
+          const srcLocal = dragSrcGlobalIdx;
           dragSrcGlobalIdx = null;
-          saveState();
-          renderWorkbench();
+          if (srcLocal !== null && srcLocal !== tgtLocal) reorderStarred(srcLocal, tgtLocal);
+        });
+      });
+
+      listEl.querySelectorAll('.ex-drag-handle').forEach(handle => {
+        handle.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const row = handle.closest('.ex-row');
+          if (!row) return;
+          pointerDragSrcLocal = Number(row.dataset.localIdx);
+          pointerDragTargetLocal = pointerDragSrcLocal;
+          row.classList.add('opacity-60', 'ring-2', 'ring-[#E45E72]');
+          try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+
+          const onMove = ev => {
+            if (pointerDragSrcLocal === null) return;
+            const under = document.elementFromPoint(ev.clientX, ev.clientY);
+            const targetRow = under ? under.closest('.ex-row') : null;
+            listEl.querySelectorAll('.ex-row').forEach(r => {
+              if (Number(r.dataset.localIdx) !== pointerDragSrcLocal) {
+                r.classList.remove('ring-2', 'ring-[#1D82C4]');
+              }
+            });
+            if (targetRow && listEl.contains(targetRow)) {
+              pointerDragTargetLocal = Number(targetRow.dataset.localIdx);
+              if (pointerDragTargetLocal !== pointerDragSrcLocal) {
+                targetRow.classList.add('ring-2', 'ring-[#1D82C4]');
+              }
+            }
+          };
+
+          const onEnd = () => {
+            handle.removeEventListener('pointermove', onMove);
+            handle.removeEventListener('pointerup', onEnd);
+            handle.removeEventListener('pointercancel', onEnd);
+            row.classList.remove('opacity-60', 'ring-2', 'ring-[#E45E72]');
+            listEl.querySelectorAll('.ex-row').forEach(r => r.classList.remove('ring-2', 'ring-[#1D82C4]'));
+            const s = pointerDragSrcLocal;
+            const t = pointerDragTargetLocal;
+            pointerDragSrcLocal = null;
+            pointerDragTargetLocal = null;
+            if (s !== null && t !== null && s !== t) reorderStarred(s, t);
+          };
+
+          handle.addEventListener('pointermove', onMove);
+          handle.addEventListener('pointerup', onEnd);
+          handle.addEventListener('pointercancel', onEnd);
         });
       });
 
@@ -1518,21 +1741,15 @@
           const dir = Number(btn.dataset.dir);
           const targetLocal = localIdx + dir;
           if (targetLocal < 0 || targetLocal >= starred.length) return;
-          const names = starred.map(item => item.ex.name);
-          [names[localIdx], names[targetLocal]] = [names[targetLocal], names[localIdx]];
-          const rest = allUnitEx.filter(it => !it.ex.starred).map(it => it.ex.name);
-          state.unitExhibitOrders[uid] = [...names, ...rest];
-          saveState();
-          renderWorkbench();
+          reorderStarred(localIdx, targetLocal);
         });
       });
 
       listEl.querySelectorAll('.ex-unstar-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const gi = Number(btn.dataset.unstar);
-          const removedName = state.exhibits[gi].name;
-          state.exhibits[gi].starred = false;
+          const removedName = btn.dataset.unstarName;
+          toggleExhibitStarInUnit(uid, removedName);
           if (state.scriptTab === removedName) state.scriptTab = '__intro__';
           saveState();
           renderWorkbench();
@@ -1561,6 +1778,17 @@
     }
 
     function renderWorkbench() {
+      const editorWrap = document.getElementById('wbEditorContent');
+      const finishWrap = document.getElementById('wbFinishPanel');
+      if (state.wbFinishMode) {
+        renderExhibitsCompact();
+        if (editorWrap) editorWrap.classList.add('hidden');
+        if (finishWrap) finishWrap.classList.remove('hidden');
+        renderFinishPanel();
+        return;
+      }
+      if (editorWrap) editorWrap.classList.remove('hidden');
+      if (finishWrap) finishWrap.classList.add('hidden');
       const uid = getScriptUnitId();
       ensureUnitScriptObj(uid);
       if (state.scriptTab === 'intro') state.scriptTab = '__intro__';
@@ -2132,36 +2360,7 @@
       return `<w:p><w:pPr>${borderBottom}<w:spacing w:before="${spaceBefore}" w:after="${spaceAfter}" w:line="340" w:lineRule="auto"/></w:pPr>${runs}</w:p>`;
     }
 
-    document.getElementById('btnExportWord').addEventListener('click', () => {
-      const uid = getScriptUnitId();
-      const unitObj = getUnitById(uid);
-      const unitTitle = unitObj ? unitObj.name : uid;
-      const sObj = ensureUnitScriptObj(uid);
-      const starred = getStarredExhibitsForUnit(uid);
-      const sections = [];
-
-      if ((sObj.intro || '').trim()) {
-        sections.push({ heading: '單元開場／過渡', body: sObj.intro.trim() });
-      }
-      starred.forEach((item, idx) => {
-        const txt = (sObj.exhibits[item.ex.name] || '').trim();
-        if (txt) sections.push({ heading: `${idx + 1}. ${item.ex.name}`, body: txt });
-      });
-
-      if (sections.length === 0) {
-        return showToast('本單元目前尚無已填寫的講稿內容');
-      }
-
-      const today = new Date().toISOString().slice(0, 10);
-      const bodyParagraphs = [
-        createDocxParagraph('島讀．我們的故事', { sz: 40, color: '124E78', bold: true, spaceBefore: 0, spaceAfter: 60 }),
-        createDocxParagraph(`Archives．Islands Our Stories  ｜  ${unitTitle}  ｜  匯出日期：${today}`, { sz: 20, color: 'E45E72', spaceBefore: 0, spaceAfter: 240 }),
-        ...sections.flatMap(sec => [
-          createDocxParagraph(sec.heading, { sz: 28, color: '124E78', bold: true, spaceBefore: 240, spaceAfter: 100, borderBottom: '42B874' }),
-          createDocxParagraph(sec.body, { sz: 23, color: '182C3A', spaceBefore: 40, spaceAfter: 180 })
-        ])
-      ].join('');
-
+    function downloadDocxDocument(filename, bodyParagraphs) {
       const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
@@ -2210,12 +2409,332 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `島讀_導覽稿_${unitTitle.replace(/[\s／/]+/g, '_')}_${today}.docx`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function collectUnitScriptSections(uid) {
+      const sObj = ensureUnitScriptObj(uid);
+      const starred = getStarredExhibitsForUnit(uid);
+      const sections = [];
+      if ((sObj.intro || '').trim()) {
+        sections.push({ heading: '單元開場／過渡', body: sObj.intro.trim() });
+      }
+      starred.forEach((item, idx) => {
+        const txt = (sObj.exhibits[item.ex.name] || '').trim();
+        if (txt) sections.push({ heading: `${idx + 1}. ${item.ex.name}`, body: txt });
+      });
+      return sections;
+    }
+
+    document.getElementById('btnExportWord').addEventListener('click', () => {
+      const uid = getScriptUnitId();
+      const unitObj = getUnitById(uid);
+      const unitTitle = unitObj ? unitObj.name : uid;
+      const sections = collectUnitScriptSections(uid);
+      if (sections.length === 0) {
+        return showToast('本單元目前尚無已填寫的講稿內容');
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      const bodyParagraphs = [
+        createDocxParagraph('島讀．我們的故事', { sz: 40, color: '124E78', bold: true, spaceBefore: 0, spaceAfter: 60 }),
+        createDocxParagraph(`Archives．Islands Our Stories  ｜  ${unitTitle}  ｜  匯出日期：${today}`, { sz: 20, color: 'E45E72', spaceBefore: 0, spaceAfter: 240 }),
+        ...sections.flatMap(sec => [
+          createDocxParagraph(sec.heading, { sz: 28, color: '124E78', bold: true, spaceBefore: 240, spaceAfter: 100, borderBottom: '42B874' }),
+          createDocxParagraph(sec.body, { sz: 23, color: '182C3A', spaceBefore: 40, spaceAfter: 180 })
+        ])
+      ].join('');
+      downloadDocxDocument(`島讀_導覽稿_${unitTitle.replace(/[\s／/]+/g, '_')}_${today}.docx`, bodyParagraphs);
       showToast(`已匯出標準 Word 檔（.docx）：${unitTitle}`);
+    });
+
+    let finSelectedUnitIds = null;
+
+    function ensureExportMeta() {
+      if (!state.exportMeta || typeof state.exportMeta !== 'object') {
+        state.exportMeta = { includeName: false, name: '', includeEmail: false, email: '', includeDate: true, date: '' };
+      }
+      if (!state.exportMeta.date) {
+        state.exportMeta.date = new Date().toISOString().slice(0, 10);
+      }
+      return state.exportMeta;
+    }
+
+    function getCheckedMetaLines() {
+      const m = ensureExportMeta();
+      const lines = [];
+      if (m.includeName && (m.name || '').trim()) lines.push(`撰寫者：${m.name.trim()}`);
+      if (m.includeEmail && (m.email || '').trim()) lines.push(`郵件信箱：${m.email.trim()}`);
+      if (m.includeDate && (m.date || '').trim()) lines.push(`完成日期：${m.date.trim()}`);
+      return lines;
+    }
+
+    function getFinishExportData() {
+      const chosenUnits = [];
+      state.units.forEach(u => {
+        if (finSelectedUnitIds && !finSelectedUnitIds.has(u.id)) return;
+        const secs = collectUnitScriptSections(u.id);
+        if (secs.length > 0) chosenUnits.push({ unit: u, sections: secs });
+      });
+      return { metaLines: getCheckedMetaLines(), units: chosenUnits };
+    }
+
+    function buildFinishPlainText(data) {
+      const parts = ['島讀．我們的故事｜導覽稿彙整', 'Archives．Islands Our Stories'];
+      if (data.metaLines.length) parts.push(data.metaLines.join('  ｜  '));
+      data.units.forEach(({ unit, sections }) => {
+        parts.push('\n==============================');
+        parts.push(`■ ${unit.name}`);
+        sections.forEach(sec => {
+          parts.push(`\n【${sec.heading}】\n${sec.body}`);
+        });
+      });
+      return parts.join('\n');
+    }
+
+    function buildFinishDocxBlob(data) {
+      const today = new Date().toISOString().slice(0, 10);
+      const headerMeta = data.metaLines.length
+        ? data.metaLines.join('  ｜  ')
+        : `匯出日期：${today}`;
+      const bodyParagraphs = [
+        createDocxParagraph('島讀．我們的故事｜全展區導覽稿彙整', { sz: 40, color: '124E78', bold: true, spaceBefore: 0, spaceAfter: 60 }),
+        createDocxParagraph('Archives．Islands Our Stories', { sz: 22, color: '4F6878', spaceBefore: 0, spaceAfter: 80 }),
+        createDocxParagraph(headerMeta, { sz: 20, color: 'E45E72', spaceBefore: 0, spaceAfter: 240, borderBottom: '1D82C4' }),
+        ...data.units.flatMap(({ unit, sections }) => [
+          createDocxParagraph(unit.name, { sz: 34, color: '1D82C4', bold: true, spaceBefore: 300, spaceAfter: 100, borderBottom: '124E78' }),
+          ...sections.flatMap(sec => [
+            createDocxParagraph(sec.heading, { sz: 26, color: '124E78', bold: true, spaceBefore: 180, spaceAfter: 80, borderBottom: '42B874' }),
+            createDocxParagraph(sec.body, { sz: 23, color: '182C3A', spaceBefore: 40, spaceAfter: 160 })
+          ])
+        ])
+      ].join('');
+
+      const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+</Types>`;
+      const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+      const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+      const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
+    <w:name w:val="Normal"/>
+    <w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia" w:eastAsia="Microsoft JhengHei"/><w:sz w:val="22"/></w:rPr>
+  </w:style>
+</w:styles>`;
+      const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    ${bodyParagraphs}
+    <w:sectPr>
+      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`;
+
+      return buildZipBlob([
+        { name: '[Content_Types].xml', data: contentTypesXml },
+        { name: '_rels/.rels', data: rootRelsXml },
+        { name: 'word/_rels/document.xml.rels', data: docRelsXml },
+        { name: 'word/styles.xml', data: stylesXml },
+        { name: 'word/document.xml', data: documentXml }
+      ], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    }
+
+    function renderFinishPanel() {
+      const m = ensureExportMeta();
+      document.getElementById('chkFinName').checked = Boolean(m.includeName);
+      document.getElementById('finNameInput').value = m.name || '';
+      document.getElementById('chkFinEmail').checked = Boolean(m.includeEmail);
+      document.getElementById('finEmailInput').value = m.email || '';
+      document.getElementById('chkFinDate').checked = Boolean(m.includeDate);
+      document.getElementById('finDateInput').value = m.date || new Date().toISOString().slice(0, 10);
+
+      const unitsWithScripts = state.units.filter(u => collectUnitScriptSections(u.id).length > 0);
+      if (finSelectedUnitIds === null) {
+        finSelectedUnitIds = new Set(unitsWithScripts.map(u => u.id));
+      }
+
+      const checksEl = document.getElementById('finUnitChecks');
+      checksEl.innerHTML = state.units.map(u => {
+        const cnt = collectUnitScriptSections(u.id).length;
+        const checked = finSelectedUnitIds.has(u.id) && cnt > 0;
+        return `
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border-2 text-xs transition ${
+            cnt === 0
+              ? 'bg-[#F3F6F8] border-[#E0E7EC] text-[#9AB2C2] cursor-not-allowed'
+              : checked
+                ? 'bg-[#124E78] border-[#124E78] text-white font-semibold cursor-pointer'
+                : 'bg-white border-[#C6DAE6] text-[#355468] hover:border-[#1D82C4] cursor-pointer'
+          }">
+            <input type="checkbox" class="fin-unit-chk hidden" value="${u.id}" ${checked ? 'checked' : ''} ${cnt === 0 ? 'disabled' : ''} />
+            <span>${checked ? '✓' : '○'}</span>
+            <span>${escapeHtml(u.name)}</span>
+            <span class="opacity-80">(${cnt})</span>
+          </label>
+        `;
+      }).join('');
+
+      checksEl.querySelectorAll('.fin-unit-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          if (chk.checked) finSelectedUnitIds.add(chk.value);
+          else finSelectedUnitIds.delete(chk.value);
+          renderFinishPanel();
+        });
+      });
+
+      const data = getFinishExportData();
+      document.getElementById('finSummaryBadge').textContent = `已選 ${data.units.length} 個展間`;
+      const prevEl = document.getElementById('finPreviewBox');
+      prevEl.textContent = data.units.length === 0
+        ? '目前尚未勾選任何有講稿的展間。請先至上方展間分頁撰寫導覽稿，再回來匯出。'
+        : buildFinishPlainText(data);
+      lucide.createIcons();
+    }
+
+    ['chkFinName', 'finNameInput', 'chkFinEmail', 'finEmailInput', 'chkFinDate', 'finDateInput'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const evt = el.type === 'checkbox' || el.type === 'date' ? 'change' : 'input';
+      el.addEventListener(evt, () => {
+        const m = ensureExportMeta();
+        m.includeName = document.getElementById('chkFinName').checked;
+        m.name = document.getElementById('finNameInput').value;
+        m.includeEmail = document.getElementById('chkFinEmail').checked;
+        m.email = document.getElementById('finEmailInput').value;
+        m.includeDate = document.getElementById('chkFinDate').checked;
+        m.date = document.getElementById('finDateInput').value;
+        saveState();
+        const data = getFinishExportData();
+        document.getElementById('finPreviewBox').textContent = data.units.length === 0
+          ? '目前尚未勾選任何有講稿的展間。'
+          : buildFinishPlainText(data);
+      });
+    });
+
+    document.getElementById('btnFinSelectAll').addEventListener('click', () => {
+      finSelectedUnitIds = new Set(state.units.filter(u => collectUnitScriptSections(u.id).length > 0).map(u => u.id));
+      renderFinishPanel();
+    });
+    document.getElementById('btnFinSelectNone').addEventListener('click', () => {
+      finSelectedUnitIds = new Set();
+      renderFinishPanel();
+    });
+
+    document.getElementById('btnFinExportWord').addEventListener('click', () => {
+      const data = getFinishExportData();
+      if (data.units.length === 0) return showToast('請先勾選至少一個有講稿的展間');
+      const today = new Date().toISOString().slice(0, 10);
+      const blob = buildFinishDocxBlob(data);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `島讀_全部展間導覽稿_${today}.docx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`已輸出 Word（共 ${data.units.length} 個展間）`);
+    });
+
+    document.getElementById('btnFinExportPdf').addEventListener('click', () => {
+      const data = getFinishExportData();
+      if (data.units.length === 0) return showToast('請先勾選至少一個有講稿的展間');
+      const metaHtml = data.metaLines.length
+        ? `<div class="meta">${data.metaLines.map(l => escapeHtml(l)).join(' &nbsp;｜&nbsp; ')}</div>`
+        : '';
+      const unitsHtml = data.units.map(({ unit, sections }) => `
+        <section class="unit">
+          <h2>${escapeHtml(unit.name)}</h2>
+          ${sections.map(sec => `
+            <div class="sec">
+              <h3>${escapeHtml(sec.heading)}</h3>
+              <p>${escapeHtml(sec.body).replace(/\n/g, '<br/>')}</p>
+            </div>
+          `).join('')}
+        </section>
+      `).join('');
+      const printWin = window.open('', '_blank');
+      if (!printWin) return showToast('請允許瀏覽器開啟列印視窗以輸出 PDF');
+      printWin.document.write(`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>島讀．我們的故事｜導覽稿</title>
+        <style>
+          body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#182C3A;padding:28px 36px;line-height:1.7;max-width:780px;margin:0 auto;}
+          .stripe{height:7px;border-radius:4px;background:linear-gradient(90deg,#1D82C4 0 32%,#fff 32% 34%,#42B874 34% 66%,#fff 66% 68%,#E45E72 68% 100%);margin-bottom:18px;}
+          h1{font-size:24px;color:#124E78;margin:0 0 4px;}
+          .sub{font-size:12px;color:#4F6878;margin:0 0 10px;}
+          .meta{font-size:12px;color:#C7455A;padding-bottom:12px;border-bottom:2px solid #1D82C4;margin-bottom:20px;font-weight:600;}
+          h2{font-size:18px;color:#1D82C4;border-bottom:2px solid #124E78;padding-bottom:4px;margin:24px 0 10px;page-break-after:avoid;}
+          h3{font-size:14px;color:#124E78;border-bottom:1.5px solid #42B874;padding-bottom:2px;margin:14px 0 6px;page-break-after:avoid;}
+          p{font-size:13px;margin:0 0 12px;white-space:normal;}
+          .sec{page-break-inside:avoid;}
+          @media print{body{padding:12px 18px;} .no-print{display:none;}}
+        </style></head><body>
+        <div class="no-print" style="margin-bottom:14px;padding:10px 14px;background:#E6F2FA;border-radius:8px;font-size:12px;display:flex;justify-content:space-between;align-items:center;">
+          <span>請在列印視窗將目的地選為「<strong>另存為 PDF</strong>」即可下載。</span>
+          <button onclick="window.print()" style="padding:6px 14px;background:#1D82C4;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;">列印 / 儲存 PDF</button>
+        </div>
+        <div class="stripe"></div>
+        <h1>島讀．我們的故事｜全展區導覽稿彙整</h1>
+        <div class="sub">Archives．Islands Our Stories</div>
+        ${metaHtml}
+        ${unitsHtml}
+      </body></html>`);
+      printWin.document.close();
+      setTimeout(() => { try { printWin.print(); } catch (_) {} }, 350);
+    });
+
+    document.getElementById('btnFinShareNative').addEventListener('click', async () => {
+      const data = getFinishExportData();
+      if (data.units.length === 0) return showToast('請先勾選至少一個有講稿的展間');
+      const today = new Date().toISOString().slice(0, 10);
+      const textBody = buildFinishPlainText(data);
+      const blob = buildFinishDocxBlob(data);
+      const file = new File([blob], `島讀_全部展間導覽稿_${today}.docx`, {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      });
+      if (navigator.share) {
+        try {
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: '島讀．我們的故事｜導覽稿', text: '附上已完成的導覽稿 Word 檔。', files: [file] });
+            return;
+          }
+          await navigator.share({ title: '島讀．我們的故事｜導覽稿', text: textBody });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      copyText(textBody, '此瀏覽器不支援系統分享，已為你複製全部導覽稿文字');
+    });
+
+    document.getElementById('btnFinCopyAll').addEventListener('click', () => {
+      const data = getFinishExportData();
+      if (data.units.length === 0) return showToast('請先勾選至少一個有講稿的展間');
+      copyText(buildFinishPlainText(data), '已複製全部展間導覽稿文字');
+    });
+
+    document.getElementById('btnFinEmailShare').addEventListener('click', () => {
+      const data = getFinishExportData();
+      if (data.units.length === 0) return showToast('請先勾選至少一個有講稿的展間');
+      const m = ensureExportMeta();
+      const subject = encodeURIComponent(`島讀．我們的故事｜導覽稿彙整${m.includeName && m.name ? ' - ' + m.name : ''}`);
+      const body = encodeURIComponent(buildFinishPlainText(data));
+      const to = m.includeEmail && m.email ? encodeURIComponent(m.email.trim()) : '';
+      window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
     });
 
     document.getElementById('btnAddExhibit').addEventListener('click', () => {
@@ -2564,10 +3083,13 @@
         homeDesc: state.homeDesc || '以台灣經典茄芷袋的藍綠紅編織條紋為視覺基調，保留山稜線標誌，整合英文單字、維基筆記查詢、分展間展件排序與密碼門禁功能。',
         activeUnit: 'all',
         wbUnitId: 'u0',
+        wbFinishMode: false,
+        exportMeta: { includeName: false, name: '', includeEmail: false, email: '', includeDate: true, date: '' },
         activeTab: 'glossary',
         activeTag: '',
         activeTags: [],
         unitExhibitOrders: {},
+        unitStarredExhibits: {},
         viewMode: 'card',
         sortBy: 'newest',
         search: '',
